@@ -52,5 +52,5 @@ El proveedor de autenticación se simula en E2E; estas pruebas no verifican el p
 ## Notas operativas
 
 - El registro confirma el correo automáticamente para permitir iniciar sesión inmediatamente. Revísalo antes de habilitar registros en producción.
-- La cuenta inicial de administrador debe promoverse mediante un proceso administrativo seguro; no hay una cuenta ni credencial de administrador predeterminada.
+- Para habilitar la cuenta administradora, registra el correo definido en `ADMIN_EMAIL` desde la aplicación usando una contraseña nueva y única de al menos 16 caracteres. Completa `ADMIN_PASSWORD` solo en el `.env` local ignorado y ejecuta `npm run admin:promote`; el comando verifica el inicio de sesión con Supabase y cambia el rol del perfil. Nunca guardes la contraseña en Git. La contraseña compartida previamente es débil y debe considerarse comprometida.
 - La recuperación de contraseña requiere un SMTP configurado.
