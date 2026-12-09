@@ -15,8 +15,12 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return API running status payload', () => {
+      expect(appController.getHello()).toEqual({
+        name: 'Ideal Teacher API',
+        status: 'running',
+        message: 'ProfeIdeal API running',
+      });
     });
   });
 });

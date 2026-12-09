@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String     @id @db.Uuid
+  email                  String     @unique
+  nombre                 String
+  role                   String     @default("student")
+  carrera                String     @default("")
+  universidad            String     @default("")
+  bio                    String     @default("")
+  resetPasswordCodeHash  String?    @map("reset_password_code_hash")
+  resetPasswordExpiresAt DateTime?  @map("reset_password_expires_at")
+  resetPasswordVerified  Boolean    @default(false) @map("reset_password_verified")
+  fechaRegistro          DateTime   @default(now()) @map("fecha_registro")
+  createdAt              DateTime   @default(now()) @map("created_at")
+  updatedAt              DateTime   @updatedAt @map("updated_at")
+  docentes               Docente[]
+  reviews                Review[]
+  favorites              Favorite[]
+
+  @@map("users")
+}
+
+model Docente {
+  id             String     @id @default(uuid()) @db.Uuid
+  nombre         String
+  foto           String     @default("")
+  carrera        String
+  nivel          String
+  universidades  String[]   @default([])
+  cursos         String[]   @default([])
+  biografia      String     @default("")
+  puntual        Int        @default(0)
+  estricto       Int        @default(0)
+  motivador      Int        @default(0)
+  ratingPromedio Float      @default(0) @map("rating_promedio")
+  totalReviews   Int        @default(0) @map("total_reviews")
+  positivosTotal Int        @default(0) @map("positivos_total")
+  negativosTotal Int        @default(0) @map("negativos_total")
+  createdById    String?    @db.Uuid @map("created_by_id")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  createdBy      User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  reviews        Review[]
+  favorites      Favorite[]
+
+  @@index([carrera])
+  @@index([nivel])
+  @@index([ratingPromedio])
+  @@map("docentes")
+}
+
+model Review {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid @map("user_id")
+  docenteId   String   @db.Uuid @map("docente_id")
+  comentario  String
+  rating      Int
+  curso       String   @default("")
+  recomendado Boolean  @default(false)
+  positivo    Int      @default(0)
+  negativo    Int      @default(0)
+  puntual     Boolean  @default(false)
+  estricto    Boolean  @default(false)
+  motivador   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docente     Docente  @relation(fields: [docenteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, docenteId])
+  @@index([docenteId, createdAt])
+  @@index([userId, createdAt])
+  @@map("reviews")
+}
+
+model Favorite {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid @map("user_id")
+  docenteId String   @db.Uuid @map("docente_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docente   Docente  @relation(fields: [docenteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, docenteId])
+  @@index([userId, createdAt])
+  @@map("favorites")
+}

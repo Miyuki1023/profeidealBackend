@@ -1,13 +1,10 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { DocentesModule } from '../docentes/docentes.module';
 import { ReviewsController } from './reviews.controller';
 import { ReviewsService } from './reviews.service';
-import { ReviewSchema } from './review.schema';
 
 @Module({
-  imports: [
-    MongooseModule.forFeature([{ name: 'Review', schema: ReviewSchema }]),
-  ],
+  imports: [DocentesModule],
   controllers: [ReviewsController],
   providers: [ReviewsService],
   exports: [ReviewsService],

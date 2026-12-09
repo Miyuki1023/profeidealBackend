@@ -4,6 +4,10 @@ import { Controller, Get } from '@nestjs/common';
 export class AppController {
   @Get()
   getHello() {
-    return { message: 'ProfeIdeal API running 🚀' };
+    return {
+      name: 'Ideal Teacher API',
+      status: 'running',
+      message: 'ProfeIdeal API running',
+    };
   }
 }

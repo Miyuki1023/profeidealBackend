@@ -1,13 +1,10 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { DocentesModule } from '../docentes/docentes.module';
 import { FavoritesController } from './favorites.controller';
 import { FavoritesService } from './favorites.service';
-import { FavoriteSchema } from './favorite.schema';
 
 @Module({
-  imports: [
-    MongooseModule.forFeature([{ name: 'Favorite', schema: FavoriteSchema }]),
-  ],
+  imports: [DocentesModule],
   controllers: [FavoritesController],
   providers: [FavoritesService],
   exports: [FavoritesService],
