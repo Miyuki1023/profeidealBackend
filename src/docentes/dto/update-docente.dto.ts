@@ -44,6 +44,15 @@ export class UpdateDocenteDto {
   cursos?: string[];
 
   @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsUrl(
+    { protocols: ['http', 'https'], require_protocol: true },
+    { each: true, message: 'Cada enlace debe ser una URL HTTP o HTTPS válida' },
+  )
+  enlaces?: string[];
+
+  @IsOptional()
   @IsString()
   @MaxLength(600)
   biografia?: string;

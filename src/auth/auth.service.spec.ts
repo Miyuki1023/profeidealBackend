@@ -26,7 +26,10 @@ describe('AuthService', () => {
       };
     };
     authClient: {
-      auth: { signInWithPassword: jest.Mock };
+      auth: {
+        signInWithPassword: jest.Mock;
+        signUp: jest.Mock;
+      };
     };
   };
 
@@ -55,7 +58,10 @@ describe('AuthService', () => {
         },
       },
       authClient: {
-        auth: { signInWithPassword: jest.fn() },
+        auth: {
+          signInWithPassword: jest.fn(),
+          signUp: jest.fn(),
+        },
       },
     };
 
@@ -67,7 +73,7 @@ describe('AuthService', () => {
     );
   });
 
-  it('registers a Supabase user and returns the verified session token', async () => {
+  it('registers a Supabase user and returns the session token when available', async () => {
     const id = 'c0a80123-4567-489a-9abc-123456789abc';
     const profile = {
       id,
@@ -79,18 +85,14 @@ describe('AuthService', () => {
       bio: '',
       fechaRegistro: new Date('2026-01-01'),
     };
-    supabase.adminClient.auth.admin.createUser.mockResolvedValue({
-      data: { user: { id } },
-      error: null,
-    });
-    (usersService.create as jest.Mock).mockResolvedValue(profile);
-    supabase.authClient.auth.signInWithPassword.mockResolvedValue({
+    supabase.authClient.auth.signUp.mockResolvedValue({
       data: {
         user: { id },
         session: { access_token: 'supabase-access-token' },
       },
       error: null,
     });
+    (usersService.create as jest.Mock).mockResolvedValue(profile);
 
     const result = await service.register({
       nombre: 'Ana García',
@@ -100,10 +102,9 @@ describe('AuthService', () => {
       universidad: 'UNI',
     });
 
-    expect(supabase.adminClient.auth.admin.createUser).toHaveBeenCalledWith(
+    expect(supabase.authClient.auth.signUp).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'ana@example.com',
-        email_confirm: true,
       }),
     );
     expect(result).toMatchObject({
@@ -112,8 +113,39 @@ describe('AuthService', () => {
     });
   });
 
+  it('requires email confirmation when Supabase does not return a session', async () => {
+    const id = 'c0a80123-4567-489a-9abc-123456789abc';
+    const profile = {
+      id,
+      nombre: 'Ana',
+      email: 'ana@example.com',
+      role: 'student',
+      carrera: '',
+      universidad: '',
+      bio: '',
+      fechaRegistro: new Date('2026-01-01'),
+    };
+    supabase.authClient.auth.signUp.mockResolvedValue({
+      data: { user: { id }, session: null },
+      error: null,
+    });
+    (usersService.create as jest.Mock).mockResolvedValue(profile);
+
+    await expect(
+      service.register({
+        nombre: 'Ana',
+        email: 'ana@example.com',
+        password: 'password123',
+      }),
+    ).resolves.toMatchObject({
+      access_token: null,
+      confirmationRequired: true,
+      user: { id },
+    });
+  });
+
   it('rejects duplicate Supabase accounts', async () => {
-    supabase.adminClient.auth.admin.createUser.mockResolvedValue({
+    supabase.authClient.auth.signUp.mockResolvedValue({
       data: { user: null },
       error: { code: 'user_already_exists', message: 'User already exists' },
     });

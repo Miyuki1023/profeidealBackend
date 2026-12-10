@@ -45,6 +45,9 @@ export class DocentesService {
           .filter(Boolean),
         cursos: (dto.cursos ?? []).map((value) => value.trim()).filter(Boolean),
         biografia: dto.biografia?.trim() ?? '',
+        enlaces: (dto.enlaces ?? [])
+          .map((value) => value.trim())
+          .filter(Boolean),
         createdById: userId,
       },
     });
@@ -195,6 +198,11 @@ export class DocentesService {
         ...(dto.cursos !== undefined
           ? {
               cursos: dto.cursos.map((value) => value.trim()).filter(Boolean),
+            }
+          : {}),
+        ...(dto.enlaces !== undefined
+          ? {
+              enlaces: dto.enlaces.map((value) => value.trim()).filter(Boolean),
             }
           : {}),
       },

@@ -24,6 +24,7 @@ interface AuthPayload {
 
 interface DocentePayload {
   _id: string;
+  enlaces: string[];
   ratingPromedio: number;
   totalReviews: number;
   etiquetas: { puntual: number; motivador: number; estricto: number };
@@ -52,23 +53,6 @@ describe('Ideal Teacher API (PostgreSQL integration E2E)', () => {
     adminClient: {
       auth: {
         admin: {
-          createUser: jest.fn((input: { email: string; password: string }) => {
-            if (credentials.has(input.email)) {
-              return {
-                data: { user: null },
-                error: {
-                  code: 'user_already_exists',
-                  message: 'User already registered',
-                },
-              };
-            }
-            const user = { id: randomUUID(), email: input.email };
-            credentials.set(input.email, {
-              id: user.id,
-              password: input.password,
-            });
-            return { data: { user }, error: null };
-          }),
           deleteUser: jest.fn((id: string) => {
             for (const [email, account] of credentials) {
               if (account.id === id) credentials.delete(email);
@@ -86,6 +70,29 @@ describe('Ideal Teacher API (PostgreSQL integration E2E)', () => {
     },
     authClient: {
       auth: {
+        signUp: jest.fn((input: { email: string; password: string }) => {
+          if (credentials.has(input.email)) {
+            return {
+              data: { user: null, session: null },
+              error: {
+                code: 'user_already_exists',
+                message: 'User already registered',
+              },
+            };
+          }
+          const user = { id: randomUUID(), email: input.email };
+          credentials.set(input.email, {
+            id: user.id,
+            password: input.password,
+          });
+          return {
+            data: {
+              user,
+              session: { access_token: `test-token:${user.id}` },
+            },
+            error: null,
+          };
+        }),
         signInWithPassword: jest.fn(
           (input: { email: string; password: string }) => {
             const account = credentials.get(input.email);
@@ -247,6 +254,17 @@ describe('Ideal Teacher API (PostgreSQL integration E2E)', () => {
       .send({ nombre: 'Sin Auth', carrera: 'Sistemas', nivel: 'Pregrado' })
       .expect(401);
 
+    await request(app.getHttpServer())
+      .post('/api/docentes')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        nombre: 'Perfil inválido',
+        carrera: 'Sistemas',
+        nivel: 'Pregrado',
+        enlaces: ['javascript:alert(1)'],
+      })
+      .expect(400);
+
     const created = await request(app.getHttpServer())
       .post('/api/docentes')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -256,11 +274,15 @@ describe('Ideal Teacher API (PostgreSQL integration E2E)', () => {
         nivel: 'Pregrado',
         universidades: ['UTEC'],
         cursos: ['Arquitectura de Software'],
+        enlaces: ['https://www.linkedin.com/in/elena-mendoza'],
       })
       .expect(201);
     const docente = created.body as DocentePayload;
     docenteId = docente._id;
     expect(docente.ratingPromedio).toBe(0);
+    expect(docente.enlaces).toEqual([
+      'https://www.linkedin.com/in/elena-mendoza',
+    ]);
 
     const list = await request(app.getHttpServer())
       .get('/api/docentes?q=Elena')
@@ -277,6 +299,15 @@ describe('Ideal Teacher API (PostgreSQL integration E2E)', () => {
       .set('Authorization', `Bearer ${tokenB}`)
       .send({ nombre: 'Intento no autorizado' })
       .expect(403);
+
+    const updated = await request(app.getHttpServer())
+      .patch(`/api/docentes/${docenteId}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ enlaces: ['https://example.edu/faculty/elena'] })
+      .expect(200);
+    expect((updated.body as DocentePayload).enlaces).toEqual([
+      'https://example.edu/faculty/elena',
+    ]);
   });
 
   it('creates reviews, recalculates teacher metrics, and returns real stats', async () => {

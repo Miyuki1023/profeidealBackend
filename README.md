@@ -2,6 +2,8 @@
 
 API REST con NestJS, Supabase Auth y PostgreSQL administrado en Supabase. Prisma gestiona los perfiles, docentes, reseñas y favoritos; Supabase Auth gestiona las credenciales de acceso.
 
+Los perfiles docentes admiten hasta 12 enlaces públicos HTTP/HTTPS (por ejemplo, LinkedIn, web institucional o perfiles académicos). Las respuestas API negocian Brotli, gzip o deflate con clientes compatibles para cuerpos superiores a 1 KB.
+
 ## Requisitos
 
 - Node.js 22 y npm.
@@ -51,6 +53,6 @@ El proveedor de autenticación se simula en E2E; estas pruebas no verifican el p
 
 ## Notas operativas
 
-- El registro confirma el correo automáticamente para permitir iniciar sesión inmediatamente. Revísalo antes de habilitar registros en producción.
+- La confirmación del correo depende de la configuración de autenticación de Supabase. Si está activada, el registro devuelve `confirmationRequired` y la persona debe confirmar su dirección antes de iniciar sesión.
 - Para habilitar la cuenta administradora, registra el correo definido en `ADMIN_EMAIL` desde la aplicación usando una contraseña nueva y única de al menos 16 caracteres. Completa `ADMIN_PASSWORD` solo en el `.env` local ignorado y ejecuta `npm run admin:promote`; el comando verifica el inicio de sesión con Supabase y cambia el rol del perfil. Nunca guardes la contraseña en Git. La contraseña compartida previamente es débil y debe considerarse comprometida.
 - La recuperación de contraseña requiere un SMTP configurado.

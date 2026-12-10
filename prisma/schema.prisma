@@ -37,6 +37,7 @@ model Docente {
   universidades  String[]   @default([])
   cursos         String[]   @default([])
   biografia      String     @default("")
+  enlaces        String[]   @default([])
   puntual        Int        @default(0)
   estricto       Int        @default(0)
   motivador      Int        @default(0)

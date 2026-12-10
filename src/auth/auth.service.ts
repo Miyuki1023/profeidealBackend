@@ -58,17 +58,17 @@ export class AuthService {
 
   async register(registerDto: RegisterAuthDto) {
     const email = registerDto.email.toLowerCase().trim();
-    const { data, error } =
-      await this.supabase.adminClient.auth.admin.createUser({
-        email,
-        password: registerDto.password,
-        email_confirm: true,
-        user_metadata: {
+    const { data, error } = await this.supabase.authClient.auth.signUp({
+      email,
+      password: registerDto.password,
+      options: {
+        data: {
           nombre: registerDto.nombre.trim(),
           carrera: registerDto.carrera?.trim() ?? '',
           universidad: registerDto.universidad?.trim() ?? '',
         },
-      });
+      },
+    });
     if (error) {
       if (/already|exists/i.test(`${error.code} ${error.message}`)) {
         throw new ConflictException('El correo electrónico ya está registrado');
@@ -103,21 +103,26 @@ export class AuthService {
       throw error;
     }
 
-    const { data: sessionData, error: loginError } =
-      await this.supabase.authClient.auth.signInWithPassword({
-        email,
-        password: registerDto.password,
-      });
-    if (loginError || !sessionData.session) {
-      throw new InternalServerErrorException(
-        'La cuenta se creó, pero no se pudo iniciar la sesión',
-      );
+    if (data.session) {
+      return this.buildAuthResponse(data.session.access_token, createdUser);
     }
 
-    return this.buildAuthResponse(
-      sessionData.session.access_token,
-      createdUser,
-    );
+    return {
+      access_token: null,
+      user: {
+        id: createdUser.id,
+        nombre: createdUser.nombre,
+        email: createdUser.email,
+        role: createdUser.role ?? 'student',
+        carrera: createdUser.carrera ?? '',
+        universidad: createdUser.universidad ?? '',
+        bio: createdUser.bio ?? '',
+        fechaRegistro: createdUser.fechaRegistro,
+      },
+      confirmationRequired: true,
+      message:
+        'Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.',
+    };
   }
 
   async login(loginDto: LoginAuthDto) {

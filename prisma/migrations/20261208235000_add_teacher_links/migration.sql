@@ -1,0 +1,2 @@
+ALTER TABLE "docentes"
+ADD COLUMN "enlaces" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
