@@ -9,6 +9,22 @@ on:
 jobs:
   lint-build-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: idealtest
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: idealteacher_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U idealtest -d idealteacher_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgresql://idealtest:local-test-only@localhost:5432/idealteacher_test
 
     steps:
       - name: Checkout repository
@@ -31,6 +47,11 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+
+      - name: Apply test database migrations
+        run: npm run db:deploy
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
 
       - name: Run E2E tests
         run: npm run test:e2e
