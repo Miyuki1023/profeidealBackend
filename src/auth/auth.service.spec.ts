@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpStatus,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -157,6 +158,28 @@ describe('AuthService', () => {
         password: 'password123',
       }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('reports Supabase confirmation email rate limits as retryable', async () => {
+    supabase.authClient.auth.signUp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: {
+        code: 'over_email_send_rate_limit',
+        message: 'Email rate limit exceeded',
+      },
+    });
+
+    await expect(
+      service.register({
+        nombre: 'Ana',
+        email: 'ana@example.com',
+        password: 'password123',
+      }),
+    ).rejects.toMatchObject({
+      response:
+        'Se alcanzó el límite temporal de correos de confirmación. Intenta registrarte más tarde.',
+      status: HttpStatus.TOO_MANY_REQUESTS,
+    });
   });
 
   it('rejects invalid login credentials', async () => {

@@ -1,21 +1,19 @@
 export interface AdminBootstrapConfig {
   supabaseUrl: string;
-  supabasePublishableKey: string;
+  supabaseSecretKey: string;
   email: string;
-  password: string;
 }
 
 export function getAdminBootstrapConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): AdminBootstrapConfig {
   const supabaseUrl = env.SUPABASE_URL?.trim();
-  const supabasePublishableKey = env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  const supabaseSecretKey = env.SUPABASE_SECRET_KEY?.trim();
   const email = env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = env.ADMIN_PASSWORD;
 
-  if (!supabaseUrl || !supabasePublishableKey || !email || !password) {
+  if (!supabaseUrl || !supabaseSecretKey || !email) {
     throw new Error(
-      'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ADMIN_EMAIL and ADMIN_PASSWORD in the local environment.',
+      'Set SUPABASE_URL, SUPABASE_SECRET_KEY and ADMIN_EMAIL in the local environment.',
     );
   }
 
@@ -23,9 +21,20 @@ export function getAdminBootstrapConfig(
     throw new Error('ADMIN_EMAIL must be a valid email address.');
   }
 
-  if (password.length < 16) {
-    throw new Error('ADMIN_PASSWORD must contain at least 16 characters.');
+  return { supabaseUrl, supabaseSecretKey, email };
+}
+
+export function assertAdminEmailConfirmed(
+  user: { email?: string; email_confirmed_at?: string | null },
+  expectedEmail: string,
+): void {
+  if (user.email?.trim().toLowerCase() !== expectedEmail) {
+    throw new Error('The authenticated account does not match ADMIN_EMAIL.');
   }
 
-  return { supabaseUrl, supabasePublishableKey, email, password };
+  if (!user.email_confirmed_at) {
+    throw new Error(
+      'Confirm the ADMIN_EMAIL inbox before granting the administrator role.',
+    );
+  }
 }

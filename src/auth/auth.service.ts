@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   InternalServerErrorException,
   Injectable,
   UnauthorizedException,
@@ -70,6 +72,12 @@ export class AuthService {
       },
     });
     if (error) {
+      if (error.code === 'over_email_send_rate_limit') {
+        throw new HttpException(
+          'Se alcanzó el límite temporal de correos de confirmación. Intenta registrarte más tarde.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
       if (/already|exists/i.test(`${error.code} ${error.message}`)) {
         throw new ConflictException('El correo electrónico ya está registrado');
       }

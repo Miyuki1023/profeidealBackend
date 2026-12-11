@@ -54,5 +54,6 @@ El proveedor de autenticación se simula en E2E; estas pruebas no verifican el p
 ## Notas operativas
 
 - La confirmación del correo depende de la configuración de autenticación de Supabase. Si está activada, el registro devuelve `confirmationRequired` y la persona debe confirmar su dirección antes de iniciar sesión.
-- Para habilitar la cuenta administradora, registra el correo definido en `ADMIN_EMAIL` desde la aplicación usando una contraseña nueva y única de al menos 16 caracteres. Completa `ADMIN_PASSWORD` solo en el `.env` local ignorado y ejecuta `npm run admin:promote`; el comando verifica el inicio de sesión con Supabase y cambia el rol del perfil. Nunca guardes la contraseña en Git. La contraseña compartida previamente es débil y debe considerarse comprometida.
+- Para habilitar la cuenta administradora, registra el correo definido en `ADMIN_EMAIL` desde la aplicación y confirma ese correo. Después ejecuta `npm run admin:promote` desde el backend local. El comando usa `SUPABASE_SECRET_KEY` solo en el entorno local, verifica que el correo configurado pertenezca a una cuenta confirmada y que exista su perfil antes de asignar el rol. No requiere guardar ni proporcionar la contraseña del usuario.
+- El correo integrado de Supabase limita los envíos de autenticación a 2 por hora. Para superar ese límite, configura un SMTP personalizado y verificado en Supabase; el backend informa el límite como HTTP 429.
 - La recuperación de contraseña requiere un SMTP configurado.
